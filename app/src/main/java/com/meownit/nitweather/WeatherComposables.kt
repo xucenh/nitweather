@@ -638,6 +638,7 @@ fun HourlyForecastSection(hourlyForecast: HourlyForecast, isDay: Boolean) {
     } else {
         Color(0x2D5F5F5F)
     }
+    val dividerColor = if (isDay) Color(0x4DFFFFFF) else Color(0x4D5F5F5F) // Adjust
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Card(
@@ -669,7 +670,7 @@ fun HourlyForecastSection(hourlyForecast: HourlyForecast, isDay: Boolean) {
                         ),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    hoursToShow.forEach { item ->
+                    hoursToShow.forEachIndexed { index, item ->
                         key(item.time) {
                             HourlyForecastItem(
                                 time = item.time,
@@ -680,6 +681,16 @@ fun HourlyForecastSection(hourlyForecast: HourlyForecast, isDay: Boolean) {
                                 secondaryBackgroundColor = secondaryBackgroundColor,
                                 isDay = isDay
                             )
+
+                            if (index < hoursToShow.size - 1) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(60.dp)
+                                        .align(Alignment.CenterVertically)
+                                        .background(dividerColor)
+                                )
+                            }
                         }
                     }
                 }
@@ -790,7 +801,7 @@ fun ForecastSection(dailyForecast: DailyForecast, hourlyForecast: HourlyForecast
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "Forecast",
+                    text = "Daily Forecast",
                     style = shadowedTextStyle(
                         isDay = isDay,
                         style = MaterialTheme.typography.titleMedium

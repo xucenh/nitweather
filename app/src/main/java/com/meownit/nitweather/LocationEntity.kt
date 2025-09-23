@@ -14,17 +14,14 @@ data class LocationEntity(
     @ColumnInfo(name = "longitude") val longitude: Double,
     @ColumnInfo(name = "is_current_location") val isCurrentLocation: Boolean,
 
-    // Current Weather
     @Embedded(prefix = "current_")
     val currentWeather: CurrentWeatherEntity,
 
-    // Daily Forecast
     @ColumnInfo(name = "daily_time") val dailyTime: List<String>,
     @ColumnInfo(name = "daily_temp_max") val dailyTempMax: List<Double>,
     @ColumnInfo(name = "daily_temp_min") val dailyTempMin: List<Double>,
     @ColumnInfo(name = "daily_wind_max") val dailyWindMax: List<Double>,
 
-    // Hourly Forecast
     @ColumnInfo(name = "hourly_time") val hourlyTime: List<String>,
     @ColumnInfo(name = "hourly_temp") val hourlyTemp: List<Double>,
     @ColumnInfo(name = "hourly_humidity") val hourlyHumidity: List<Int>,
@@ -45,8 +42,8 @@ data class CurrentWeatherEntity(
 
 @Dao
 interface WeatherDao {
-    @Query("SELECT * FROM locations")
-    suspend fun getAllLocations(): List<LocationEntity>
+    @Query("SELECT * FROM locations ORDER BY is_current_location DESC, id ASC")
+    suspend fun getAllLocationsSortedByCurrentLocation(): List<LocationEntity>
 
     @Query("SELECT * FROM locations WHERE id = :id")
     suspend fun getLocationById(id: Int): LocationEntity?

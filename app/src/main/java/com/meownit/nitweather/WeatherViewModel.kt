@@ -20,7 +20,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState = _uiState.asStateFlow()
 
-    // New state to track if the initial database load is finished
     private val _isInitialLoadComplete = MutableStateFlow(false)
     val isInitialLoadComplete = _isInitialLoadComplete.asStateFlow()
 
@@ -32,9 +31,9 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         viewModelScope.launch {
-            val entities = weatherDao.getAllLocations()
+            val entities = weatherDao.getAllLocationsSortedByCurrentLocation()
             _locationsState.value = entities.map { toLocationWeather(it) }
-            _isInitialLoadComplete.value = true // Signal that initial load is done
+            _isInitialLoadComplete.value = true
 
             if (_locationsState.value.isNotEmpty()) {
                 updateCity(0)
@@ -69,7 +68,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                     newLocationWeather.id = insertedId.toInt()
                     val newIndex = list.size - 1
                     visitedCities.add(newIndex)
-                    // Navigate to the newly added city
                     _uiState.value = UiState.NavigateToPage(newIndex)
                 } else {
                     _uiState.value = UiState.Error("City not found: $cityName")
@@ -86,20 +84,16 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             val list = _locationsState.value.toMutableList()
             val oldLocationsState = _locationsState.value
 
-            // Find if the location already exists
             val existingIndex = list.indexOfFirst { isNearby(it.city.latitude, it.city.longitude, lat, lon) }
 
-            // Find if another location is marked as current
             val oldCurrentId = oldLocationsState.find { it.isCurrentLocation }?.id
             var newCurrentLocation: LocationWeather
 
             if (existingIndex != -1) {
-                // Location exists, move it to the front
                 newCurrentLocation = list.removeAt(existingIndex).copy(isCurrentLocation = true)
                 list.add(0, newCurrentLocation)
                 weatherDao.updateLocation(toEntity(newCurrentLocation))
             } else {
-                // It's a new location, create it and add to the front
                 try {
                     val cityName = getCityNameFromCoordinates(lat, lon)
                     val city = CityResult(cityName, lat, lon)
@@ -111,7 +105,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                         lastUpdated = System.currentTimeMillis()
                     )
                     val insertedId = weatherDao.insertLocation(toEntity(newCurrentLocation))
-                    newCurrentLocation.id = insertedId.toInt() // Update model with DB ID
+                    newCurrentLocation.id = insertedId.toInt()
                     list.add(0, newCurrentLocation)
                 } catch (e: Exception) {
                     _uiState.value = UiState.Error(e.message ?: "An unknown network error occurred")
@@ -119,7 +113,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
 
-            // Demote the old current location if it exists and is different from the new one
             if (oldCurrentId != null && oldCurrentId != newCurrentLocation.id) {
                 val oldCurrentIndexInNewList = list.indexOfFirst { it.id == oldCurrentId }
                 if (oldCurrentIndexInNewList != -1) {
@@ -130,12 +123,9 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             }
 
             _locationsState.value = list
-
-            // Because the list is shuffled, reset the visited tracker and refresh page 0
             visitedCities.clear()
             updateCity(0)
             visitedCities.add(0)
-
             _uiState.value = UiState.NavigateToPage(0)
         }
     }
@@ -151,7 +141,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 list.removeAt(index)
                 _locationsState.value = list
                 visitedCities.remove(index)
-                // Adjust indices in visitedCities
                 val newVisitedCities = mutableSetOf<Int>()
                 visitedCities.forEach { oldIndex ->
                     if (oldIndex > index) {
