@@ -1,8 +1,6 @@
 package com.meownit.nitweather
 
 import android.app.Application
-import android.content.Context
-import android.content.SharedPreferences
 import android.location.Geocoder
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,7 +24,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     private val networkClient = NetworkClient()
     private val database = AppDatabase.getDatabase(application)
     private val weatherDao = database.weatherDao()
-    private val prefs: SharedPreferences = application.getSharedPreferences("weather_prefs", Context.MODE_PRIVATE)
     private val visitedCities = mutableSetOf<Int>()
 
     init {

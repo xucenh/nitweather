@@ -1,7 +1,6 @@
 package com.meownit.nitweather
 
 import android.app.Activity
-import android.content.Context
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -42,7 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import coil3.compose.AsyncImage
+import androidx.compose.foundation.Image
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -61,12 +60,10 @@ fun WeatherApp(viewModel: WeatherViewModel = androidx.lifecycle.viewmodel.compos
     val pagerState = rememberPagerState(pageCount = { locations.size })
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val prefs = remember { context.getSharedPreferences("weather_prefs", Context.MODE_PRIVATE) }
 
     // Track the current page to trigger updates only when necessary
     LaunchedEffect(pagerState.currentPage) {
         viewModel.onPageChanged(pagerState.currentPage)
-        prefs.edit().putInt("last_page", pagerState.currentPage).apply()
     }
 
     // Assuming you have this logic to handle the background gradient in WeatherPage
@@ -465,12 +462,12 @@ fun AnimatedActionMenu(
 fun LocationButton(viewModel: WeatherViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
 
     IconButton(onClick = {
         scope.launch {
             if (checkLocationPermission(context)) {
                 try {
+                    val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
                     val location = fusedLocationClient.getCurrentLocation(
                         Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token
                     ).await()
@@ -571,12 +568,10 @@ fun WeatherPage(locationWeather: LocationWeather, modifier: Modifier = Modifier)
                     .background(Color.Transparent, shape = RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                AsyncImage(
-                    model = getWeatherIconResource(current.weathercode, isDay),
+                Image(
+                    painter = painterResource(getWeatherIconResource(current.weathercode, isDay)),
                     contentDescription = getWeatherCondition(current.weathercode),
-                    modifier = Modifier.size(300.dp).padding(end = 16.dp),
-                    placeholder = painterResource(R.drawable.cloudy_day),
-                    error = painterResource(R.drawable.cloudy_day)
+                    modifier = Modifier.size(300.dp).padding(end = 16.dp)
                 )
             }
         }
